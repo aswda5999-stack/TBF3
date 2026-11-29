@@ -76,6 +76,7 @@ import com.athar.muslim.ui.screens.FavoritesScreen
 import com.athar.muslim.ui.screens.HadithScreen
 import com.athar.muslim.ui.screens.HomeDashboardScreen
 import com.athar.muslim.ui.screens.MushafReaderScreen
+import com.athar.muslim.ui.screens.PrayerScreen
 import com.athar.muslim.ui.screens.QiblaCompassScreen
 import com.athar.muslim.ui.screens.QuickToolPage
 import com.athar.muslim.ui.screens.QuickToolScreen
@@ -83,6 +84,10 @@ import com.athar.muslim.ui.screens.SettingsScreen
 import com.athar.muslim.ui.screens.buttons.HomeQuickAction
 import com.athar.muslim.ui.theme.AppThemePreset
 import com.athar.muslim.ui.theme.AtharMuslimTheme
+import com.athar.muslim.prayer.MuezzinCatalog
+import com.athar.muslim.prayer.PrayerNotifier
+import com.athar.muslim.prayer.PrayerPrefs
+import com.athar.muslim.prayer.PrayerScheduler
 import com.athar.muslim.util.CrashLogger
 import com.athar.muslim.util.FavoritesStore
 import java.text.SimpleDateFormat
@@ -104,6 +109,16 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         CrashLogger.install(applicationContext)
+        runCatching {
+            PrayerNotifier.ensureChannels(applicationContext)
+            PrayerScheduler.scheduleAll(applicationContext)
+            val muezzinId = PrayerPrefs.load(applicationContext).muezzinId
+            if (!MuezzinCatalog.isDownloaded(applicationContext, muezzinId)) {
+                Thread {
+                    runCatching { MuezzinCatalog.download(applicationContext, muezzinId) }
+                }.start()
+            }
+        }
         enableEdgeToEdge()
         setContent {
             val context = LocalContext.current
@@ -961,12 +976,7 @@ private fun HomeActionContent(
             hapticEnabled = vibrationEnabled,
             onOpenMorningAzkar = onOpenMorningAzkar
         )
-        HomeQuickAction.PRAYER -> QuickToolScreen(
-            page = QuickToolPage.PRAYER_GUIDE,
-            soundEnabled = soundEnabled,
-            hapticEnabled = vibrationEnabled,
-            onOpenMorningAzkar = onOpenMorningAzkar
-        )
+        HomeQuickAction.PRAYER -> PrayerScreen()
         HomeQuickAction.TASBIH -> QuickToolScreen(
             page = QuickToolPage.TASBIH,
             soundEnabled = soundEnabled,
