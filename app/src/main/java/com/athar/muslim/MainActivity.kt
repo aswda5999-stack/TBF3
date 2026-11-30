@@ -78,6 +78,7 @@ import com.athar.muslim.ui.screens.HomeDashboardScreen
 import com.athar.muslim.ui.screens.MushafReaderScreen
 import com.athar.muslim.ui.screens.PrayerScreen
 import com.athar.muslim.ui.screens.QiblaCompassScreen
+import com.athar.muslim.ui.screens.QuranAudioScreen
 import com.athar.muslim.ui.screens.QuickToolPage
 import com.athar.muslim.ui.screens.QuickToolScreen
 import com.athar.muslim.ui.screens.SettingsScreen
@@ -970,12 +971,7 @@ private fun HomeActionContent(
             favoriteIds = favoriteIds,
             onToggleFavorite = onToggleFavorite
         )
-        HomeQuickAction.AUDIO -> QuickToolScreen(
-            page = QuickToolPage.AUDIO,
-            soundEnabled = soundEnabled,
-            hapticEnabled = vibrationEnabled,
-            onOpenMorningAzkar = onOpenMorningAzkar
-        )
+        HomeQuickAction.AUDIO -> QuranAudioScreen()
         HomeQuickAction.PRAYER -> PrayerScreen()
         HomeQuickAction.TASBIH -> QuickToolScreen(
             page = QuickToolPage.TASBIH,
