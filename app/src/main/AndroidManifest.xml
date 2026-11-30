@@ -65,6 +65,12 @@
             android:exported="false"
             android:foregroundServiceType="mediaPlayback" />
 
+        <!-- خدمة تشغيل التلاوة في الخلفية مع إشعار التحكم -->
+        <service
+            android:name=".audio.QuranAudioService"
+            android:exported="false"
+            android:foregroundServiceType="mediaPlayback" />
+
         <!-- منبّهات الصلاة وإعادة الجدولة بعد إعادة التشغيل أو تغيير الوقت -->
         <receiver
             android:name=".prayer.PrayerAlarmReceiver"
