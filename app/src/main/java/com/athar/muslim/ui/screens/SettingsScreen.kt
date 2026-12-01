@@ -22,13 +22,17 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.ChevronLeft
+import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.FormatSize
 import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.MenuBook
+import androidx.compose.material.icons.rounded.Mosque
 import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.RecordVoiceOver
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Security
+import androidx.compose.material.icons.rounded.Storage
 import androidx.compose.material.icons.rounded.Vibration
 import androidx.compose.material.icons.rounded.VolumeUp
 import androidx.compose.material3.Button
@@ -66,6 +70,9 @@ enum class SettingsSection(val sectionTitle: String, val sectionSubtitle: String
     VOICE_AZKAR("الأذكار الصوتية", "قراءة صوتية تلقائية وشدة التذكير"),
     NOTIFICATIONS("الإشعارات", "تخصيص تنبيهات الأذكار اليومية"),
     READING("القراءة والصوت والعدادات", "حجم الخط، الصوت، الاهتزاز، والتصفير"),
+    PRAYER("الصلاة والأذان", "الأذان والتنبيه قبل الصلاة والإقامة"),
+    QURAN("القرآن الكريم", "خيارات قارئ المصحف"),
+    STORAGE("التخزين والبيانات", "إدارة الملفات المنزَّلة وتفريغ المساحة"),
     PERMISSIONS_ABOUT("الأذونات وعن التطبيق", "حالة الأذونات ومعلومات التطبيق")
 }
 
@@ -88,6 +95,9 @@ fun SettingsScreen(
     onChangeFontScale: (Int) -> Unit,
     onResetAllCounts: () -> Unit,
     onRequestPermissions: () -> Unit,
+    favoritesCount: Int = 0,
+    onOpenFavorites: () -> Unit = {},
+    onOpenPrayer: () -> Unit = {},
     onBack: () -> Unit = {},
     onBackToHome: () -> Unit = onBack,
     modifier: Modifier = Modifier
@@ -173,6 +183,79 @@ fun SettingsScreen(
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                     contentPadding = PaddingValues(top = 10.dp, bottom = 22.dp)
                 ) {
+                    item {
+                        Card(
+                            shape = RoundedCornerShape(20.dp),
+                            colors = CardDefaults.cardColors(containerColor = scheme.primary),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 16.dp, vertical = 14.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Mosque,
+                                    contentDescription = null,
+                                    tint = scheme.onPrimary,
+                                    modifier = Modifier.size(34.dp)
+                                )
+                                Column {
+                                    Text(
+                                        text = "الضبط والإعدادات",
+                                        color = scheme.onPrimary,
+                                        fontSize = 17.sp,
+                                        fontWeight = FontWeight.ExtraBold
+                                    )
+                                    Text(
+                                        text = "خصّص تجربتك: الصلاة والقرآن والأذكار والمظهر",
+                                        color = scheme.onPrimary.copy(alpha = 0.85f),
+                                        fontSize = 11.sp
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    item { SettingsGroupLabel("المفضلة") }
+                    item {
+                        CompactSettingRow(
+                            title = "المفضلة",
+                            subtitle = "$favoritesCount عنصر محفوظ (أذكار وأدعية وأحاديث وآيات)",
+                            icon = Icons.Rounded.Favorite,
+                            onClick = {
+                                clickSound()
+                                onOpenFavorites()
+                            }
+                        )
+                    }
+
+                    item { SettingsGroupLabel("الصلاة والقرآن الكريم") }
+                    item {
+                        CompactSettingRow(
+                            title = "الصلاة والأذان",
+                            subtitle = "الأذان والتنبيه قبل الصلاة والإقامة",
+                            icon = Icons.Rounded.Mosque,
+                            onClick = {
+                                clickSound()
+                                sectionState.value = SettingsSection.PRAYER
+                            }
+                        )
+                    }
+                    item {
+                        CompactSettingRow(
+                            title = "القرآن الكريم",
+                            subtitle = "التجويد وحجم الخط والوضع الليلي والتمرير",
+                            icon = Icons.Rounded.MenuBook,
+                            onClick = {
+                                clickSound()
+                                sectionState.value = SettingsSection.QURAN
+                            }
+                        )
+                    }
+
                     item { SettingsGroupLabel("المظهر والتخصيص") }
                     item {
                         CompactSettingRow(
@@ -228,6 +311,17 @@ fun SettingsScreen(
                     }
 
                     item { SettingsGroupLabel("النظام والمعلومات") }
+                    item {
+                        CompactSettingRow(
+                            title = "التخزين والبيانات",
+                            subtitle = "عرض المساحة المستخدمة وحذف الملفات المنزَّلة",
+                            icon = Icons.Rounded.Storage,
+                            onClick = {
+                                clickSound()
+                                sectionState.value = SettingsSection.STORAGE
+                            }
+                        )
+                    }
                     item {
                         CompactSettingRow(
                             title = "الأذونات وعن التطبيق",
@@ -619,6 +713,18 @@ fun SettingsScreen(
                         }
                     }
                 }
+            }
+
+            SettingsSection.PRAYER -> {
+                PrayerSettingsSection(onOpenFullPrayerSettings = onOpenPrayer)
+            }
+
+            SettingsSection.QURAN -> {
+                QuranSettingsSection()
+            }
+
+            SettingsSection.STORAGE -> {
+                StorageSettingsSection()
             }
 
             SettingsSection.PERMISSIONS_ABOUT -> {

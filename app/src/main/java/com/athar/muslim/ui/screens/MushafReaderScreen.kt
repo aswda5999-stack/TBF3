@@ -253,11 +253,14 @@ fun MushafReaderScreen(
     hapticEnabled: Boolean,
     favoriteIds: Set<Int> = emptySet(),
     onToggleFavorite: (ZikrItem) -> Unit = {},
+    openLastPage: Boolean = false,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
     val prefs = remember { context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE) }
-    var openPage by remember { mutableIntStateOf(0) }
+    var openPage by remember {
+        mutableIntStateOf(if (openLastPage) prefs.getInt(KEY_LAST_PAGE, 0) else 0)
+    }
 
     if (openPage <= 0) {
         MushafIndex(
@@ -509,6 +512,13 @@ private fun MushafReader(
         withContext(Dispatchers.IO) {
             runCatching { QuranPageRepository.loadPage(context, currentPage + 1) }
             runCatching { QuranPageRepository.loadPage(context, currentPage - 1) }
+        }
+    }
+
+    val currentSurah = pageSurah[currentPage]
+    LaunchedEffect(currentSurah) {
+        if (currentSurah != null) {
+            runCatching { prefs.edit().putInt("mushaf_last_surah", currentSurah).apply() }
         }
     }
 

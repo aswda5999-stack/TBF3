@@ -1,5 +1,6 @@
 package com.athar.muslim.ui.screens
 
+import android.content.Context
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -27,6 +28,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -36,25 +38,43 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.athar.muslim.data.KingFahadQuranRepository
+import com.athar.muslim.data.QuranPageRepository
 import com.athar.muslim.ui.components.SoundHelper
 import com.athar.muslim.ui.screens.buttons.HomeQuickAction
 import com.athar.muslim.ui.screens.buttons.HomeQuickActionRegistry
 
+/** نص «آخر قراءة» من القرآن الكريم (سورة وصفحة) أو دعوة للبدء. */
+private fun lastQuranReadingText(context: Context): String {
+    val prefs = context.getSharedPreferences("athar_muslim_prefs", Context.MODE_PRIVATE)
+    val page = prefs.getInt("mushaf_last_page", 0)
+    if (page <= 0) return "لم تبدأ القراءة بعد • اضغط للبدء من الفهرس"
+    var surah = prefs.getInt("mushaf_last_surah", 0)
+    if (surah <= 0) {
+        // تقدير السورة من صفحة بدايتها عند عدم وجود سورة محفوظة
+        val starts = QuranPageRepository.SURAH_START_PAGES
+        for (i in starts.indices) {
+            if (starts[i] <= page) surah = i + 1
+        }
+    }
+    val name = KingFahadQuranRepository.getFullSurahIndex().firstOrNull { it.number == surah }?.name
+    return (if (name != null) "$name • " else "") + "صفحة $page"
+}
+
 @Composable
 fun HomeDashboardScreen(
-    favoritesCount: Int,
-    lastReadingTitle: String = "القرآن الكريم • فهرس السور",
-    lastReadingAction: HomeQuickAction = HomeQuickAction.QURAN,
     soundEnabled: Boolean = true,
     hapticEnabled: Boolean = true,
     onActionClick: (HomeQuickAction) -> Unit,
+    onOpenLastReading: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val scheme = MaterialTheme.colorScheme
     val context = LocalContext.current
     val view = LocalView.current
     val actions = HomeQuickActionRegistry.orderedActions()
-    val rows = actions.chunked(3)
+    val rows = actions.chunked(4)
+    val lastReading = remember { lastQuranReadingText(context) }
 
     fun triggerSafePress(action: HomeQuickAction) {
         runCatching {
@@ -90,82 +110,68 @@ fun HomeDashboardScreen(
         verticalArrangement = Arrangement.spacedBy(10.dp),
         contentPadding = PaddingValues(top = 10.dp, bottom = 20.dp)
     ) {
-        item(key = "continue_reading_card") {
+        item(key = "last_reading") {
             Card(
-                onClick = { triggerSafePress(lastReadingAction) },
+                onClick = {
+                    runCatching {
+                        SoundHelper.playSystemTouchSound(
+                            context = context,
+                            enabled = soundEnabled,
+                            view = view,
+                            hapticEnabled = hapticEnabled
+                        )
+                    }
+                    onOpenLastReading()
+                },
                 shape = RoundedCornerShape(18.dp),
                 colors = CardDefaults.cardColors(containerColor = scheme.surface),
-                border = BorderStroke(1.2.dp, scheme.outlineVariant),
-                elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+                border = BorderStroke(1.dp, scheme.outlineVariant),
+                elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 14.dp, vertical = 12.dp),
+                        .padding(horizontal = 12.dp, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                        modifier = Modifier.weight(1f)
+                    Surface(
+                        shape = CircleShape,
+                        color = scheme.primaryContainer,
+                        modifier = Modifier.size(38.dp)
                     ) {
-                        Surface(
-                            shape = CircleShape,
-                            color = scheme.primaryContainer,
-                            modifier = Modifier.size(40.dp)
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Icon(
-                                    imageVector = Icons.Rounded.BookmarkAdded,
-                                    contentDescription = "متابعة آخر قراءة",
-                                    tint = scheme.primary,
-                                    modifier = Modifier.size(20.dp)
-                                )
-                            }
-                        }
-
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = "متابعة آخر قراءة",
-                                color = scheme.onSurface,
-                                fontSize = 13.5.sp,
-                                fontWeight = FontWeight.ExtraBold
-                            )
-                            Text(
-                                text = lastReadingTitle,
-                                color = scheme.onSurfaceVariant,
-                                fontSize = 11.sp,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = Icons.Rounded.BookmarkAdded,
+                                contentDescription = null,
+                                tint = scheme.primary,
+                                modifier = Modifier.size(20.dp)
                             )
                         }
                     }
-
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        Surface(
-                            shape = RoundedCornerShape(50),
-                            color = scheme.primaryContainer
-                        ) {
-                            Text(
-                                text = "المفضلة $favoritesCount",
-                                color = scheme.onPrimaryContainer,
-                                fontSize = 10.5.sp,
-                                fontWeight = FontWeight.Bold,
-                                modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp)
-                            )
-                        }
-                        Icon(
-                            imageVector = Icons.Rounded.ChevronLeft,
-                            contentDescription = null,
-                            tint = scheme.primary,
-                            modifier = Modifier.size(20.dp)
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "آخر قراءة",
+                            color = scheme.onSurfaceVariant,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        Text(
+                            text = lastReading,
+                            color = scheme.onSurface,
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
+                    Icon(
+                        imageVector = Icons.Rounded.ChevronLeft,
+                        contentDescription = null,
+                        tint = scheme.primary,
+                        modifier = Modifier.size(20.dp)
+                    )
                 }
             }
         }
@@ -182,7 +188,7 @@ fun HomeDashboardScreen(
                         modifier = Modifier.weight(1f)
                     )
                 }
-                repeat(3 - rowItems.size) {
+                repeat(4 - rowItems.size) {
                     Spacer(modifier = Modifier.weight(1f))
                 }
             }
@@ -202,21 +208,20 @@ private fun QuickGridButton(
         shape = RoundedCornerShape(18.dp),
         colors = CardDefaults.cardColors(containerColor = scheme.surface),
         border = BorderStroke(1.dp, scheme.outlineVariant),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.5.dp),
-        modifier = modifier.height(98.dp)
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+        modifier = modifier.height(84.dp)
     ) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(horizontal = 4.dp, vertical = 8.dp),
+                .padding(horizontal = 2.dp, vertical = 6.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
             Surface(
                 shape = CircleShape,
                 color = scheme.primaryContainer,
-                border = BorderStroke(1.dp, scheme.outlineVariant),
-                modifier = Modifier.size(38.dp)
+                modifier = Modifier.size(36.dp)
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Icon(
@@ -227,11 +232,11 @@ private fun QuickGridButton(
                     )
                 }
             }
-            Spacer(modifier = Modifier.height(6.dp))
+            Spacer(modifier = Modifier.height(5.dp))
             Text(
                 text = action.title,
                 color = scheme.onSurface,
-                fontSize = 11.sp,
+                fontSize = 10.5.sp,
                 fontWeight = FontWeight.Bold,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
