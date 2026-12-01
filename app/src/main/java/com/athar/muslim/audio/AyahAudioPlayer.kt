@@ -61,7 +61,15 @@ object AyahAudioPlayer {
         }
     }
 
-    private fun ensureFile(context: Context, folder: String, surah: Int, ayah: Int): File? {
+    /** هل ملف الآية محفوظ محلياً؟ */
+    fun isCached(context: Context, folder: String, surah: Int, ayah: Int): Boolean {
+        val name = String.format(Locale.US, "%03d%03d.mp3", surah, ayah)
+        val file = File(File(File(context.filesDir, "ayah_audio"), folder), name)
+        return file.exists() && file.length() > 1000L
+    }
+
+    /** يجلب ملف الآية (من التخزين أو الإنترنت مرة واحدة). يُستدعى من خيط الخلفية. */
+    fun ensureFile(context: Context, folder: String, surah: Int, ayah: Int): File? {
         val name = String.format(Locale.US, "%03d%03d.mp3", surah, ayah)
         val dir = File(File(context.filesDir, "ayah_audio"), folder)
         val file = File(dir, name)
