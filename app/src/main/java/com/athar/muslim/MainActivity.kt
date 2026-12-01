@@ -69,6 +69,7 @@ import com.athar.muslim.model.ZikrItem
 import com.athar.muslim.notifications.AzkarReminderReceiver
 import com.athar.muslim.permissions.AppPermissionsManager
 import com.athar.muslim.ui.components.SkyBottomBar
+import com.athar.muslim.ui.components.PrayerHomeStrip
 import com.athar.muslim.ui.components.SkyHeaderDecor
 import com.athar.muslim.ui.components.SoundHelper
 import com.athar.muslim.ui.components.ZikrCard
@@ -236,6 +237,23 @@ fun AtharMuslimApp(
         }
         favoriteItems.value = updated
         FavoritesStore.save(prefs, updated)
+    }
+
+    val quranOpenLastState = remember { mutableStateOf(false) }
+
+    fun shareApp() {
+        val shareIntent = Intent(Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(
+                Intent.EXTRA_TEXT,
+                "تطبيق أثر مسلم Pro — للأذكار والأدعية والقرآن والأحاديث ومواقيت الصلاة."
+            )
+        }
+        val chooser = Intent.createChooser(shareIntent, "مشاركة أثر مسلم")
+        if (context !is Activity) {
+            chooser.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        context.startActivity(chooser)
     }
 
     val crashReportState = remember { mutableStateOf(CrashLogger.readAndClear(context)) }
@@ -572,24 +590,35 @@ fun AtharMuslimApp(
     Scaffold(
         topBar = {
             SkyHeaderDecor(
-                title = "أثر مسلم",
+                title = "",
                 subtitleBadge = subtitleBadgeText,
                 showBannerCarousel = isHomeDashboard,
                 autoSlideEnabled = isHomeDashboard,
                 soundEnabled = soundEnabled,
-                hapticEnabled = vibrationEnabled
+                hapticEnabled = vibrationEnabled,
+                topContent = {
+                    PrayerHomeStrip(
+                        onClick = {
+                            activeHomeActionState.value = HomeQuickAction.PRAYER
+                        }
+                    )
+                }
             )
         },
         bottomBar = {
             SkyBottomBar(
                 selectedTab = selectedTab,
                 soundEnabled = soundEnabled,
-                onTabSelected = { tab ->
-                    selectedTabState.value = tab
+                onFollowClick = { runCatching { shareApp() } },
+                onHomeClick = {
+                    selectedTabState.value = MainBottomTab.HOME
                     activeHomeActionState.value = null
-                    if (tab != MainBottomTab.AZKAR) {
-                        selectedAzkarCategoryState.value = null
-                    }
+                    selectedAzkarCategoryState.value = null
+                },
+                onSettingsClick = {
+                    selectedTabState.value = MainBottomTab.SETTINGS
+                    activeHomeActionState.value = null
+                    selectedAzkarCategoryState.value = null
                 }
             )
         },
@@ -610,6 +639,7 @@ fun AtharMuslimApp(
                     onToggleFavoriteAyah = { id -> toggleFavoriteAyah(id) },
                     favoriteIds = favoriteIds,
                     onToggleFavorite = { item -> toggleFavorite(item) },
+                    quranOpenLast = quranOpenLastState.value,
                     onOpenMorningAzkar = {
                         activeHomeActionState.value = null
                         selectedTabState.value = MainBottomTab.AZKAR
@@ -620,11 +650,12 @@ fun AtharMuslimApp(
             when (selectedTab) {
                 MainBottomTab.HOME -> {
                     HomeDashboardScreen(
-                        favoritesCount = favoriteItems.value.size,
-                        lastReadingTitle = lastReadingTitle,
-                        lastReadingAction = lastReadingAction,
                         soundEnabled = soundEnabled,
                         hapticEnabled = vibrationEnabled,
+                        onOpenLastReading = {
+                            quranOpenLastState.value = true
+                            activeHomeActionState.value = HomeQuickAction.QURAN
+                        },
                         onActionClick = { action ->
                             runCatching {
                                 when (action) {
@@ -637,23 +668,10 @@ fun AtharMuslimApp(
                                         recordLastReading("الأدعية المختارة", action)
                                         selectedTabState.value = MainBottomTab.DUA
                                     }
-                                    HomeQuickAction.FOLLOW_US -> {
-                                        recordLastReading("تابعنا ومشاركة التطبيق", action)
-                                        val shareIntent = Intent(Intent.ACTION_SEND).apply {
-                                            type = "text/plain"
-                                            putExtra(
-                                                Intent.EXTRA_TEXT,
-                                                "تطبيق أثر مسلم Pro — للأذكار والأدعية والقرآن والأحاديث."
-                                            )
-                                        }
-                                        val chooser = Intent.createChooser(shareIntent, "مشاركة أثر مسلم")
-                                        if (context !is Activity) {
-                                            chooser.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                                        }
-                                        context.startActivity(chooser)
-                                    }
+                                    HomeQuickAction.FOLLOW_US -> shareApp()
                                     else -> {
                                         recordLastReading(action.title, action)
+                                        quranOpenLastState.value = false
                                         activeHomeActionState.value = action
                                     }
                                 }
@@ -715,6 +733,14 @@ fun AtharMuslimApp(
 
                 MainBottomTab.SETTINGS -> {
                     SettingsScreen(
+                        favoritesCount = favoriteItems.value.size,
+                        onOpenFavorites = {
+                            selectedTabState.value = MainBottomTab.FAVORITES
+                        },
+                        onOpenPrayer = {
+                            selectedTabState.value = MainBottomTab.HOME
+                            activeHomeActionState.value = HomeQuickAction.PRAYER
+                        },
                         selectedTheme = selectedTheme,
                         onSelectTheme = onSelectTheme,
                         voiceAzkarEnabled = voiceAzkarEnabled,
@@ -962,6 +988,7 @@ private fun HomeActionContent(
     onToggleFavoriteAyah: (Int) -> Unit,
     favoriteIds: Set<Int>,
     onToggleFavorite: (ZikrItem) -> Unit,
+    quranOpenLast: Boolean,
     onOpenMorningAzkar: () -> Unit
 ) {
     when (action) {
@@ -969,7 +996,8 @@ private fun HomeActionContent(
             soundEnabled = soundEnabled,
             hapticEnabled = vibrationEnabled,
             favoriteIds = favoriteIds,
-            onToggleFavorite = onToggleFavorite
+            onToggleFavorite = onToggleFavorite,
+            openLastPage = quranOpenLast
         )
         HomeQuickAction.AUDIO -> QuranAudioScreen()
         HomeQuickAction.PRAYER -> PrayerScreen()
