@@ -100,6 +100,7 @@ fun SkyHeaderDecor(
     soundEnabled: Boolean = true,
     hapticEnabled: Boolean = true,
     brandTitleFontFamily: FontFamily = FontFamily.Serif,
+    topContent: (@Composable () -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     val scheme = MaterialTheme.colorScheme
@@ -135,23 +136,18 @@ fun SkyHeaderDecor(
                     .fillMaxWidth()
                     .padding(horizontal = 14.dp)
             ) {
-                Text(
-                    text = title,
-                    color = scheme.onSurface,
-                    fontFamily = brandTitleFontFamily,
-                    fontSize = 19.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Text(
-                    text = subtitleBadge,
-                    color = scheme.onSurfaceVariant,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
+                if (showBannerCarousel && topContent != null) {
+                    topContent()
+                } else {
+                    Text(
+                        text = subtitleBadge,
+                        color = scheme.onSurface,
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
             }
 
             if (showBannerCarousel) {
