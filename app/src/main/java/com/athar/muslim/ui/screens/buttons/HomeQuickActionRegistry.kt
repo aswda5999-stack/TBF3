@@ -32,7 +32,6 @@ object HomeQuickActionRegistry {
         HomeQuickAction.QURAN,
         HomeQuickAction.AUDIO,
         HomeQuickAction.PRAYER,
-        HomeQuickAction.FOLLOW_US,
         HomeQuickAction.HADITH,
         HomeQuickAction.AZKAR,
         HomeQuickAction.DUA,
