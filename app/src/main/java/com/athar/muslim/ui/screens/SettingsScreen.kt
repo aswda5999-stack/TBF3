@@ -67,7 +67,7 @@ import com.athar.muslim.ui.theme.AppThemePreset
 enum class SettingsSection(val sectionTitle: String, val sectionSubtitle: String) {
     MAIN("الضبط والإعدادات", "إعدادات موسّعة ومنظمة لتطبيق أثر مسلم Pro"),
     THEMES("الثيمات", "اختر من بين 5 ثيمات متكاملة"),
-    VOICE_AZKAR("الأذكار الصوتية", "قراءة صوتية تلقائية وشدة التذكير"),
+    VOICE_AZKAR("الأذكار الصوتية", "تذكير دوري بصوت كبار القرّاء"),
     NOTIFICATIONS("الإشعارات", "تخصيص تنبيهات الأذكار اليومية"),
     READING("القراءة والصوت والعدادات", "حجم الخط، الصوت، الاهتزاز، والتصفير"),
     PRAYER("الصلاة والأذان", "الأذان والتنبيه قبل الصلاة والإقامة"),
@@ -273,11 +273,7 @@ fun SettingsScreen(
                     item {
                         CompactSettingRow(
                             title = "الأذكار الصوتية",
-                            subtitle = if (voiceAzkarEnabled) {
-                                "مفعلة • الشدة: ${voiceIntensity.label} ($discoveredVoicesCount صوت متاح)"
-                            } else {
-                                "مطفأة افتراضياً • الشدة: ${voiceIntensity.label}"
-                            },
+                            subtitle = "تذكير دوري بصوت كبار القرّاء • تحكّم بالمدة والقارئ",
                             icon = Icons.Rounded.RecordVoiceOver,
                             onClick = {
                                 clickSound()
@@ -337,108 +333,7 @@ fun SettingsScreen(
             }
 
             SettingsSection.VOICE_AZKAR -> {
-                LazyColumn(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(horizontal = 12.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
-                    contentPadding = PaddingValues(top = 10.dp, bottom = 22.dp)
-                ) {
-                    item {
-                        Card(
-                            shape = RoundedCornerShape(14.dp),
-                            colors = CardDefaults.cardColors(containerColor = scheme.surface),
-                            border = BorderStroke(1.dp, scheme.outlineVariant),
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Column(
-                                modifier = Modifier.padding(12.dp),
-                                verticalArrangement = Arrangement.spacedBy(12.dp)
-                            ) {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.SpaceBetween
-                                ) {
-                                    Column(modifier = Modifier.weight(1f)) {
-                                        Text(
-                                            text = "تشغيل الأذكار الصوتية",
-                                            color = scheme.onSurface,
-                                            fontSize = 13.sp,
-                                            fontWeight = FontWeight.Bold
-                                        )
-                                        Text(
-                                            text = "يستمر الهاتف في قراءة التذكير الصوتي حتى عند إطفاء الشاشة",
-                                            color = scheme.onSurfaceVariant,
-                                            fontSize = 10.5.sp
-                                        )
-                                    }
-                                    Switch(
-                                        checked = voiceAzkarEnabled,
-                                        onCheckedChange = { checked ->
-                                            clickSound()
-                                            onToggleVoiceAzkar(checked)
-                                        },
-                                        colors = SwitchDefaults.colors(
-                                            checkedThumbColor = scheme.onPrimary,
-                                            checkedTrackColor = scheme.primary
-                                        )
-                                    )
-                                }
-
-                                HorizontalDivider(color = scheme.outlineVariant.copy(alpha = 0.5f))
-
-                                Text(
-                                    text = "شدة التذكير",
-                                    color = scheme.onSurface,
-                                    fontSize = 12.5.sp,
-                                    fontWeight = FontWeight.Bold
-                                )
-
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                ) {
-                                    VoiceReminderIntensity.entries.forEach { level ->
-                                        val isSelected = level == voiceIntensity
-                                        Surface(
-                                            onClick = {
-                                                clickSound()
-                                                onSelectVoiceIntensity(level)
-                                            },
-                                            shape = RoundedCornerShape(10.dp),
-                                            color = if (isSelected) scheme.primary else scheme.primaryContainer,
-                                            border = BorderStroke(
-                                                1.dp,
-                                                if (isSelected) scheme.tertiary else scheme.outlineVariant
-                                            ),
-                                            modifier = Modifier.weight(1f)
-                                        ) {
-                                            Box(
-                                                modifier = Modifier.padding(vertical = 8.dp),
-                                                contentAlignment = Alignment.Center
-                                            ) {
-                                                Text(
-                                                    text = level.label,
-                                                    color = if (isSelected) scheme.onPrimary else scheme.onPrimaryContainer,
-                                                    fontSize = 11.5.sp,
-                                                    fontWeight = FontWeight.Bold
-                                                )
-                                            }
-                                        }
-                                    }
-                                }
-
-                                Text(
-                                    text = "الأصوات المكتشفة في res/raw: $discoveredVoicesCount ملف صوتي (يدعم 15 إلى 20+ صوتاً تلقائياً).",
-                                    color = scheme.onSurfaceVariant,
-                                    fontSize = 10.5.sp,
-                                    lineHeight = 16.sp
-                                )
-                            }
-                        }
-                    }
-                }
+                VoiceDhikrSettingsSection()
             }
 
             SettingsSection.THEMES -> {
