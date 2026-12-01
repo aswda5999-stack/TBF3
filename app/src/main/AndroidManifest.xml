@@ -71,6 +71,21 @@
             android:exported="false"
             android:foregroundServiceType="mediaPlayback" />
 
+        <!-- الأذكار الصوتية الدورية -->
+        <service
+            android:name=".audio.VoiceDhikrService"
+            android:exported="false"
+            android:foregroundServiceType="mediaPlayback" />
+
+        <receiver
+            android:name=".audio.VoiceDhikrReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
+
         <!-- منبّهات الصلاة وإعادة الجدولة بعد إعادة التشغيل أو تغيير الوقت -->
         <receiver
             android:name=".prayer.PrayerAlarmReceiver"
