@@ -86,6 +86,7 @@ import com.athar.muslim.ui.screens.SettingsScreen
 import com.athar.muslim.ui.screens.buttons.HomeQuickAction
 import com.athar.muslim.ui.theme.AppThemePreset
 import com.athar.muslim.ui.theme.AtharMuslimTheme
+import com.athar.muslim.audio.VoiceDhikrScheduler
 import com.athar.muslim.prayer.MuezzinCatalog
 import com.athar.muslim.prayer.PrayerNotifier
 import com.athar.muslim.prayer.PrayerPrefs
@@ -114,6 +115,13 @@ class MainActivity : ComponentActivity() {
         runCatching {
             PrayerNotifier.ensureChannels(applicationContext)
             PrayerScheduler.scheduleAll(applicationContext)
+            // نظام الأذكار الصوتية الجديد يحل محل القديم
+            val legacyPrefs = applicationContext.getSharedPreferences("athar_muslim_prefs", Context.MODE_PRIVATE)
+            if (legacyPrefs.getBoolean("voice_azkar_enabled", false)) {
+                legacyPrefs.edit().putBoolean("voice_azkar_enabled", false).apply()
+                AzkarReminderReceiver.cancelVoiceReminderLoop(applicationContext)
+            }
+            VoiceDhikrScheduler.ensureScheduled(applicationContext)
             val muezzinId = PrayerPrefs.load(applicationContext).muezzinId
             if (!MuezzinCatalog.isDownloaded(applicationContext, muezzinId)) {
                 Thread {
