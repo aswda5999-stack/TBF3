@@ -46,6 +46,19 @@ object QuranPageRepository {
     private val tajweedMemory = ConcurrentHashMap<Int, Map<Int, List<TajweedRun>>>()
     private val tafsirMemory = ConcurrentHashMap<Int, Map<Int, String>>()
 
+    /** هل يوجد اتصال بالإنترنت الآن؟ */
+    fun isOnline(context: Context): Boolean {
+        return try {
+            val manager = context.getSystemService(Context.CONNECTIVITY_SERVICE) as? android.net.ConnectivityManager
+                ?: return true
+            val network = manager.activeNetwork ?: return false
+            val caps = manager.getNetworkCapabilities(network) ?: return false
+            caps.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_INTERNET)
+        } catch (_: Exception) {
+            true
+        }
+    }
+
     fun startPageOf(surahNumber: Int): Int =
         SURAH_START_PAGES.getOrNull(surahNumber - 1) ?: 1
 
@@ -125,6 +138,11 @@ object QuranPageRepository {
     /** يُستدعى من خيط الخلفية. يعيد null عند الفشل. */
     fun loadPage(context: Context, page: Int): List<PageAyah>? {
         memory[page]?.let { return it }
+        // المصحف الكامل المنزَّل (إن وُجد) يُغني عن أي اتصال
+        QuranFullStore.pageAyahs(context, page)?.let {
+            memory[page] = it
+            return it
+        }
         val raw = fetchEditionRaw(context, page, "quran-uthmani", "page") ?: return null
         val parsed = runCatching { parsePage(raw) }.getOrNull() ?: return null
         memory[page] = parsed
@@ -222,6 +240,21 @@ object QuranPageRepository {
     /** يُستدعى من خيط الخلفية. */
     fun loadTajweedPage(context: Context, page: Int): Map<Int, List<TajweedRun>>? {
         tajweedMemory[page]?.let { return it }
+        val fullTajweed = QuranFullStore.tajweedRaw(context)
+        val fullAyahs = if (fullTajweed != null) QuranFullStore.pageAyahs(context, page) else null
+        if (fullTajweed != null && fullAyahs != null) {
+            val map = HashMap<Int, List<TajweedRun>>()
+            for (a in fullAyahs) {
+                val markup = fullTajweed[a.key] ?: continue
+                var runs = parseTajweedMarkup(markup.trim())
+                if (a.numberInSurah == 1 && a.surahNumber != 1 && a.surahNumber != 9) runs = stripBasmalaRuns(runs)
+                map[a.key] = runs
+            }
+            if (map.isNotEmpty()) {
+                tajweedMemory[page] = map
+                return map
+            }
+        }
         val raw = fetchEditionRaw(context, page, "quran-tajweed", "tajweed") ?: return null
         val parsed = runCatching { parseTajweedPage(raw) }.getOrNull() ?: return null
         tajweedMemory[page] = parsed
@@ -245,6 +278,19 @@ object QuranPageRepository {
     /** يُستدعى من خيط الخلفية. */
     fun loadTafsirPage(context: Context, page: Int): Map<Int, String>? {
         tafsirMemory[page]?.let { return it }
+        val fullTafsir = QuranFullStore.tafsir(context)
+        val tafsirAyahs = if (fullTafsir != null) QuranFullStore.pageAyahs(context, page) else null
+        if (fullTafsir != null && tafsirAyahs != null) {
+            val map = HashMap<Int, String>()
+            for (a in tafsirAyahs) {
+                val text = fullTafsir[a.key] ?: continue
+                map[a.key] = text.trim()
+            }
+            if (map.isNotEmpty()) {
+                tafsirMemory[page] = map
+                return map
+            }
+        }
         val raw = fetchEditionRaw(context, page, "ar.muyassar", "tafsir") ?: return null
         val parsed = runCatching { parseTafsirPage(raw) }.getOrNull() ?: return null
         tafsirMemory[page] = parsed
